@@ -1,0 +1,1 @@
+{"name":"laba8","version":"1.0.0","scripts":{"start":"node server.js","dev":"vite progress-app"},"dependencies":{"react":"^19.0.0","react-dom":"^19.0.0","vite":"^6.0.0","ws":"^8.18.0"}}

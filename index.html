@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8">
+<title>Сообщения</title>
+<a href="/ajax">AJAX</a> | <a href="/comet">Comet</a> | <a href="/websocket">WebSocket</a>
+<h2 id="title"></h2>
+<input id="message" placeholder="Сообщение">
+<button id="send">Отправить</button>
+<ul id="messages"></ul>
+<script>
+    const mode = location.pathname;
+    const list = document.getElementById('messages');
+    const input = document.getElementById('message');
+    document.getElementById('title').textContent = mode === '/comet' ? 'Comet' : mode === '/websocket' ? 'WebSocket' : 'AJAX';
+    let socket;
+
+    function show(message) {
+        const li = document.createElement('li');
+        li.textContent = message.text;
+        list.append(li);
+    }
+
+    function render(messages) {
+        list.innerHTML = '';
+        messages.forEach(show);
+    }
+
+    async function load() {
+        const response = await fetch('/api/messages');
+        render(await response.json());
+    }
+
+    async function poll() {
+        const response = await fetch('/api/poll');
+        show(await response.json());
+        poll();
+    }
+
+    if (mode === '/websocket') {
+        socket = new WebSocket('ws://' + location.host);
+        socket.onmessage = event => {
+            const data = JSON.parse(event.data);
+            if (Array.isArray(data)) render(data);
+            else show(data);
+        };
+    } else if (mode === '/comet') {
+        load().then(poll);
+    } else {
+        load();
+        setInterval(load, 2000);
+    }
+
+    document.getElementById('send').onclick = async () => {
+        if (!input.value.trim()) return;
+        const body = JSON.stringify({ text: input.value });
+        if (socket) {
+            if (socket.readyState !== WebSocket.OPEN) return;
+            socket.send(body);
+        } else {
+            await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+        }
+        input.value = '';
+    };
+</script>
+</html>
